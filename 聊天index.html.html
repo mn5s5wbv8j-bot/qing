@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>梦角聊天</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500&family=Playfair+Display:ital,wght@0,400;0,500;0,600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        /* 聊天页面 */
+        .chat-page{
+            min-height:100vh;
+            display:flex;flex-direction:column;
+            background:#f7ecef;
+            background-size:cover;background-position:center;background-attachment:fixed;
+            position:relative;
+        }
+        .chat-header{
+            display:flex;justify-content:space-between;align-items:flex-start;
+            padding:1rem 0.8rem;background:rgba(255,249,251,0.85);backdrop-filter:blur(6px);box-shadow:0 2px 8px #e9d9df;
+            position:relative;
+        }
+        /* 按钮在两个头像正中间 */
+        .header-mid-bar{
+            position:absolute;
+            left:50%;
+            top:50%;
+            transform:translate(-50%,-50%);
+            display:flex;gap:6px;flex-wrap:wrap;justify-content:center;
+            z-index:9;
+        }
+        .user-left{display:flex;flex-direction:column;align-items:center;gap:4px;width:80px;}
+        .user-right{display:flex;flex-direction:column;align-items:center;gap:4px;width:80px;}
+        .avatar-box{width:62px;height:62px;border-radius:50%;overflow:hidden;border:2px solid #e8c9d4;cursor:pointer;background:#f3e2e8;}
+        .avatar-box img{width:100%;height:100%;object-fit:cover;display:block;}
+        .nickname{width:75px;text-align:center;border:none;background:transparent;font-size:0.85rem;color:#6c4757;
+            border-bottom:1px dashed #dcb8c6;outline:none;padding:2px 0;
+        }
+        .online-tip{font-size:0.7rem;color:#7db97d;}
+        .file-input{display:none;}
+
+        .set-fixed-btn,.bg-fixed-btn,.export-btn,.import-btn{
+            padding:5px 10px;border-radius:99px;border:none;color:#fff;
+            font-size:0.72rem;cursor:pointer;box-shadow:0 3px 10px rgba(180,110,135,0.3);white-space:nowrap;
+        }
+        .set-fixed-btn{background:#d89bb4;}
+        .bg-fixed-btn{background:#b9819e;}
+        .export-btn{background:#84b996;}
+        .import-btn{background:#829fd1;}
+
+        .chat-content{flex:1;padding:1rem;overflow-y:auto;position:relative;}
+        /* 气泡加宽92% */
+        .msg-item{margin-bottom:1rem;max-width:92%;}
+        .msg-left{display:flex;justify-content:flex-start;}
+        .msg-right{display:flex;justify-content:flex-end;}
+        .msg-bubble{padding:0.6rem 0.9rem;border-radius:16px;font-size:0.9rem;line-height:1.4;}
+        .msg-left .msg-bubble{background:rgba(255,255,255,0.88);border:1px solid #eee0e5;border-bottom-left-radius:4px;color:#553c46;backdrop-filter:blur(2px);}
+        .msg-right .msg-bubble{background:rgba(233,184,204,0.88);color:#3e2932;border-bottom-right-radius:4px;backdrop-filter:blur(2px);}
+
+        .chat-bottom{display:flex;gap:8px;padding:0.8rem;background:rgba(255,249,251,0.85);backdrop-filter:blur(6px);align-items:center;}
+        .msg-input{flex:1;padding:0.6rem 0.9rem;border-radius:99px;border:1px solid #e2c8d2;outline:none;background:rgba(255,255,255,0.85);}
+        .send-btn{padding:0.5rem 1rem;border-radius:99px;border:none;background:#d89bb4;color:#fff;cursor:pointer;font-size:0.85rem;}
+
+        /* 设置弹窗 */
+        .set-mask{
+            position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:99;display:none;
+            align-items:center;justify-content:center;padding:15px;
+        }
+        .set-mask.open{display:flex;}
+        .set-box{
+            width:100%;max-width:520px;background:#fff9fb;border-radius:22px;max-height:85vh;overflow-y:auto;
+            padding:20px;
+        }
+        .set-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid #eed9e2;}
+        .set-head h3{color:#995872;font-size:1.1rem;}
+        .close-set{border:none;background:#e9b8cc;color:#fff;border-radius:50%;width:26px;height:26px;cursor:pointer;}
+        .set-tab{display:flex;gap:8px;margin-bottom:15px;flex-wrap:wrap;}
+        .tab-item{padding:5px 12px;border-radius:99px;border:1px solid #dcb8c6;background:#fff;color:#885269;font-size:0.8rem;cursor:pointer;}
+        .tab-item.active{background:#d89bb4;color:#fff;border-color:#d89bb4;}
+        .panel{display:none;}
+        .panel.active{display:block;}
+        .add-item-box{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap;}
+        .inp-small{flex:1;min-width:130px;padding:6px 9px;border:1px solid #e3cad4;border-radius:8px;outline:none;font-size:0.85rem;}
+        .add-btn{padding:6px 10px;background:#7fb97f;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:0.8rem;white-space:nowrap;}
+        .del-btn{background:#dd7c88;color:#fff;border:none;border-radius:6px;padding:3px 7px;font-size:0.75rem;cursor:pointer;}
+        .reset-bg-btn{background:#9171b8;color:#fff;border:none;border-radius:8px;padding:6px 10px;margin-top:10px;cursor:pointer;}
+        .list-item{padding:7px 9px;background:#fff;border:1px solid #f0dce4;border-radius:8px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;}
+
+        .toast{
+            position:fixed;
+            bottom:40px;
+            left:50%;
+            transform:translateX(-50%);
+            padding:8px 18px;
+            border-radius:99px;
+            background:rgba(30,30,30,0.75);
+            color:#fff;
+            font-size:0.8rem;
+            opacity:0;
+            transition:0.3s;
+            pointer-events:none;
+            z-index:999;
+        }
+        .toast.show{opacity:1;}
+    </style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<input type="file" id="bgFileInp" accept="image/*" class="file-input">
+<input type="file" id="importFileInp" accept=".json" class="file-input">
+
+<!-- 仅保留聊天界面 -->
+<div class="chat-page" id="pageChat">
+    <div class="chat-header">
+        <div class="user-left">
+            <input type="file" class="file-input" id="targetAvatarInp" accept="image/*">
+            <div class="avatar-box" id="targetAvatarBox">
+                <img id="targetImg" src="" alt="">
+            </div>
+            <input class="nickname" id="targetName" value="梦角" placeholder="修改昵称">
+            <span class="online-tip">在线</span>
+        </div>
+        <div class="header-mid-bar">
+            <button class="set-fixed-btn" id="openSet">⚙ 设置</button>
+            <button class="bg-fixed-btn" id="openBg">🖼 背景图</button>
+            <button class="export-btn" id="exportData">💾导出备份</button>
+            <button class="import-btn" id="importData">📂恢复文件</button>
+        </div>
+        <div class="user-right">
+            <input type="file" class="file-input" id="myAvatarInp" accept="image/*">
+            <div class="avatar-box" id="myAvatarBox">
+                <img id="myImg" src="" alt="">
+            </div>
+            <input class="nickname" id="myName" value="我" placeholder="修改昵称">
+            <span class="online-tip">在线</span>
+        </div>
+    </div>
+    <div class="chat-content" id="chatBox"></div>
+    <div class="chat-bottom">
+        <input class="msg-input" id="msgInput" placeholder="输入消息发送给TA...">
+        <button class="send-btn" id="sendMsg">发送</button>
+    </div>
+
+    <!-- 设置弹窗 -->
+    <div class="set-mask" id="setMask">
+        <div class="set-box">
+            <div class="set-head">
+                <h3>自定义设置面板</h3>
+                <button class="close-set" id="closeSet">×</button>
+            </div>
+            <div class="set-tab">
+                <div class="tab-item active" data-tab="replyTab">自定义回复</div>
+            </div>
+            <div class="panel active" id="replyTab">
+                <div class="add-item-box">
+                    <input class="inp-small" id="newReplyInp" placeholder="输入新增自动回复文案">
+                    <button class="add-btn" id="addReply">+新增</button>
+                </div>
+                <div id="replyList"></div>
+                <button class="reset-bg-btn" id="resetBgBtn">重置聊天默认背景</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+//存储key
+const KEY_REPLY = "dream_reply_list";
+const KEY_CHATBG = "chat_background_img";
+const KEY_CHATHISTORY = "chat_history_data";
+
+//本地存取通用
+function saveData(key,arr){
+    try{localStorage.setItem(key,JSON.stringify(arr));return true;}
+    catch(e){showToast("存储失败，不要无痕模式");return false;}
+}
+function getData(key){
+    let str = localStorage.getItem(key);
+    if(!str) return [];
+    try{return JSON.parse(str);}catch{return [];}
+}
+function saveBgStr(key,str){
+    try{localStorage.setItem(key,str);return true;}
+    catch{showToast("背景保存失败");return false;}
+}
+function getBgStr(key){return localStorage.getItem(key)||"";}
+
+//DOM元素
+const targetAvatarInp = document.getElementById('targetAvatarInp');
+const targetAvatarBox = document.getElementById('targetAvatarBox');
+const targetImg = document.getElementById('targetImg');
+const myAvatarInp = document.getElementById('myAvatarInp');
+const myAvatarBox = document.getElementById('myAvatarBox');
+const myImg = document.getElementById('myImg');
+const openBg = document.getElementById('openBg');
+const bgFileInp = document.getElementById('bgFileInp');
+const resetBgBtn = document.getElementById('resetBgBtn');
+const chatBox = document.getElementById('chatBox');
+const msgInput = document.getElementById('msgInput');
+const sendMsg = document.getElementById('sendMsg');
+const setMask = document.getElementById('setMask');
+const openSet = document.getElementById('openSet');
+const closeSet = document.getElementById('closeSet');
+const newReplyInp = document.getElementById('newReplyInp');
+const addReply = document.getElementById('addReply');
+const replyList = document.getElementById('replyList');
+//备份恢复
+const exportData = document.getElementById('exportData');
+const importData = document.getElementById('importData');
+const importFileInp = document.getElementById('importFileInp');
+
+let replyArr = getData(KEY_REPLY);
+//读取历史聊天记录
+let chatHistory = getData(KEY_CHATHISTORY);
+
+//初始化背景
+(function(){
+    let bg = getBgStr(KEY_CHATBG);
+    if(bg) document.getElementById('pageChat').style.backgroundImage = `url(${bg})`;
+    //加载历史聊天
+    chatHistory.forEach(item=>{
+        addMsgDom(item.isSelf,item.text);
+    })
+})();
+
+//渲染回复列表
+function renderReply(){
+    replyList.innerHTML = "";
+    replyArr.forEach((item,idx)=>{
+        let div = document.createElement('div');
+        div.className = "list-item";
+        div.innerHTML = `<span>${item}</span><button class="del-btn" data-i="${idx}">删除</button>`;
+        replyList.appendChild(div);
+    })
+    document.querySelectorAll('.del-btn').forEach(btn=>{
+        btn.onclick = ()=>{
+            let i = Number(btn.dataset.i);
+            replyArr.splice(i,1);
+            saveData(KEY_REPLY,replyArr);
+            renderReply();
+        }
+    })
+}
+renderReply();
+
+//新增回复
+addReply.onclick = ()=>{
+    let val = newReplyInp.value.trim();
+    if(!val){showToast("请输入内容");return;}
+    replyArr.push(val);
+    saveData(KEY_REPLY,replyArr);
+    newReplyInp.value = "";
+    renderReply();
+    showToast("添加成功");
+}
+
+//打开关闭设置
+openSet.onclick = ()=> setMask.classList.add('open');
+closeSet.onclick = ()=> setMask.classList.remove('open');
+setMask.onclick = e=>{if(e.target===setMask) setMask.classList.remove('open');}
+
+//换头像
+targetAvatarBox.onclick = ()=> targetAvatarInp.click();
+myAvatarBox.onclick = ()=> myAvatarInp.click();
+targetAvatarInp.onchange = e=>{
+    let file = e.target.files[0];
+    if(!file)return;
+    let url = URL.createObjectURL(file);
+    targetImg.src = url;
+}
+myAvatarInp.onchange = e=>{
+    let file = e.target.files[0];
+    if(!file)return;
+    let url = URL.createObjectURL(file);
+    myImg.src = url;
+}
+
+//更换背景
+openBg.onclick = ()=> bgFileInp.click();
+bgFileInp.onchange = e=>{
+    let file = e.target.files[0];
+    if(!file)return;
+    let url = URL.createObjectURL(file);
+    document.getElementById('pageChat').style.backgroundImage = `url(${url})`;
+    saveBgStr(KEY_CHATBG,url);
+    showToast("背景设置成功");
+}
+resetBgBtn.onclick = ()=>{
+    localStorage.removeItem(KEY_CHATBG);
+    document.getElementById('pageChat').style.backgroundImage = "";
+    showToast("已重置背景");
+}
+
+//聊天渲染&存储
+function randomReply(){
+    if(replyArr.length===0) return "我在呢~";
+    return replyArr[Math.floor(Math.random()*replyArr.length)];
+}
+function addMsgDom(isSelf,txt){
+    let wrap = document.createElement('div');
+    wrap.className = isSelf ? "msg-item msg-right" : "msg-item msg-left";
+    wrap.innerHTML = `<div class="msg-bubble">${txt}</div>`;
+    chatBox.appendChild(wrap);
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+function addMsg(isSelf,txt){
+    addMsgDom(isSelf,txt);
+    chatHistory.push({isSelf:isSelf,text:txt});
+    saveData(KEY_CHATHISTORY,chatHistory);
+}
+sendMsg.onclick = ()=>{
+    let txt = msgInput.value.trim();
+    if(!txt)return;
+    addMsg(true,txt);
+    msgInput.value = "";
+    setTimeout(()=>addMsg(false,randomReply()),600);
+}
+msgInput.onkeydown = e=>{
+    if(e.key==='Enter') sendMsg.click();
+}
+
+//=====导出备份 下载json文件=====
+exportData.onclick = function(){
+    let allData = {};
+    //遍历全部本地存储数据
+    for(let i=0;i<localStorage.length;i++){
+        let k = localStorage.key(i);
+        allData[k] = localStorage.getItem(k);
+    }
+    let blob = new Blob([JSON.stringify(allData,null,2)],{type:"application/json"});
+    let downUrl = URL.createObjectURL(blob);
+    let a = document.createElement('a');
+    a.href = downUrl;
+    a.download = "梦角聊天备份.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(downUrl);
+    showToast("备份文件已下载！妥善保存");
+}
+
+//=====从文件恢复=====
+importData.onclick = ()=> importFileInp.click();
+importFileInp.onchange = function(e){
+    let file = e.target.files[0];
+    if(!file)return;
+    let reader = new FileReader();
+    reader.readAsText(file);
+    reader.onload = function(res){
+        try{
+            let restoreData = JSON.parse(res.target.result);
+            //清空现有数据，写入备份
+            Object.keys(restoreData).forEach(key=>{
+                localStorage.setItem(key,restoreData[key]);
+            })
+            //重载页面数据
+            location.reload();
+        }catch(err){
+            showToast("文件损坏，恢复失败！");
+        }
+    }
+}
+
+//弹窗提示
+function showToast(text){
+    let toast = document.getElementById('toast');
+    toast.innerText = text;
+    toast.classList.add('show');
+    setTimeout(()=>toast.classList.remove('show'),1500);
+}
+</script>
+</body>
+</html>
